@@ -570,6 +570,7 @@ declare function requestRowHTML(row: any): HTMLElement;
 // From site.js
 declare function addSort(sortType: string, sortDirection: string, showSort?: boolean, currentSort?: string): string;
 declare function alertBox(title: string, text: string, width?: number): void;
+type LatestRequestsCache = { lastFetch: number; cacheData: any };
 
 /**
  * ### Adds Latest Requests to the home page
@@ -582,6 +583,9 @@ class LatestRequests implements Feature {
       desc: 'Add Latest Requests to the homepage',
   };
   private _tar: string = '#fpTor';
+  // NOTE: Yes this breaks SRP and SoC but given how small the module is at time of writing I think it's fine
+  private _staleTimeMs = 5000;
+  private _storageKey = "mp_latestRequestCache"
 
   constructor() {
       Util.startFeature(this._settings, this._tar, ['home']).then((t) => {
@@ -613,12 +617,22 @@ class LatestRequests implements Feature {
     const tBody = table.tBodies[0];
     tBody.innerText = 'LOADING SEARCH FOR REQUESTS';
 
-    const data = await this._fetchRequests();
+    const data = await this._fetchRequestsOrUseCache();
 
     tBody.innerHTML = this._buildResultsTable(data);
   }
 
-  private async _fetchRequests() {
+  private async _fetchRequestsOrUseCache() {
+    try {
+      const cachedFetch: LatestRequestsCache = JSON.parse(sessionStorage.getItem(this._storageKey));
+      if (cachedFetch && cachedFetch.lastFetch + this._staleTimeMs > Date.now()) {
+          return cachedFetch.cacheData;
+      }
+    } catch {
+        console.error("Session storage could not be read", this._storageKey, sessionStorage.getItem(this._storageKey));
+        sessionStorage.clear();
+    }
+
     const response = await fetch('https://cdn.myanonamouse.net/tor/json/search.php', {
         method: 'POST',
         body: new URLSearchParams({ perPage: '5', searchType: 'Requests' }),
@@ -628,7 +642,10 @@ class LatestRequests implements Feature {
         alertBox('Error', 'Failed to fetch latest requests');
         throw new Error('Failed to fetch latest requets');
     }
-    return await response.json();
+    const data = await response.json();
+    const cache: LatestRequestsCache = {lastFetch: Date.now(), cacheData: data};
+    sessionStorage.setItem(this._storageKey, JSON.stringify(cache))
+    return data;
   }
 
   private _buildResultsTable(data: any) {

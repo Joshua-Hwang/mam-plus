@@ -614,7 +614,7 @@ class LatestRequests implements Feature {
   }
 
   private async _fetchRequests() {
-    const response = await fetch('/tor/json/search.php', {
+    const response = await fetch('https://cdn.myanonamouse.net/tor/json/search.php', {
         method: 'POST',
         body: new URLSearchParams({ perPage: '5', searchType: 'Requests' }),
         credentials: 'include',

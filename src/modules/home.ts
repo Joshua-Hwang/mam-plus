@@ -624,13 +624,13 @@ class LatestRequests implements Feature {
 
   private async _fetchRequestsOrUseCache() {
     try {
-      const cachedFetch: LatestRequestsCache = JSON.parse(sessionStorage.getItem(this._storageKey));
+      const cachedFetch: LatestRequestsCache = JSON.parse(localStorage.getItem(this._storageKey));
       if (cachedFetch && cachedFetch.lastFetch + this._staleTimeMs > Date.now()) {
           return cachedFetch.cacheData;
       }
     } catch {
-        console.error("Session storage could not be read", this._storageKey, sessionStorage.getItem(this._storageKey));
-        sessionStorage.clear();
+        console.error("Session storage could not be read", this._storageKey, localStorage.getItem(this._storageKey));
+        localStorage.clear();
     }
 
     const response = await fetch('https://cdn.myanonamouse.net/tor/json/search.php', {
@@ -644,7 +644,7 @@ class LatestRequests implements Feature {
     }
     const data = await response.json();
     const cache: LatestRequestsCache = {lastFetch: Date.now(), cacheData: data};
-    sessionStorage.setItem(this._storageKey, JSON.stringify(cache))
+    localStorage.setItem(this._storageKey, JSON.stringify(cache))
     return data;
   }
 

@@ -560,6 +560,11 @@ class HideNews implements Feature {
     }
 }
 
+/*
+TODO: It would probably be a good idea to define functions from the site
+as part of the MAM+ utils or similar, so that they can be defined once and used by any feature.
+*/
+
 // From torSearch.js
 declare function requestRowHTML(row: any): HTMLElement;
 // From site.js
